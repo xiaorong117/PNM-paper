@@ -1,0 +1,208 @@
+\section{Materials and methods}
+\label{sec:Methods}
+This section describes the pore-network representation, governing equations, numerical implementation, and boundary conditions used in the simulations. It also presents the reactive-transport setup and a preliminary validation of the extracted network.
+\subsection{Pore Network Modeling}
+\subsubsection{Network Extraction}
+The original micro-computed tomography (micro-CT) images, acquired at a spatial resolution of 2~\si{\micro\meter} with a volumetric size of $2400 \times 2400 \times 2000$ voxels, were segmented into three phases (pore space, solid grains, and precipitates) using ImageJ~\cite{schneiderNIHImageImageJ2012}. Following Zhao~\cite{zhaoModelingPermeabilityFormation2025}, a watershed segmentation algorithm~\cite{gostickVersatileEfficientPore2017} was then applied to delineate pore and precipitate domains into separate pore-network representations. This extraction procedure maps the continuous and geometrically complex void space of sandstone to a topologically equivalent graph of interconnected pores and throats.
+\subsubsection{Dual Pore Network Representation and Conductance}
+The extracted PNM is formulated as a \textit{dual pore network}. The void space is represented by two superimposed subnetworks: a \textit{macropore} network derived from the connected pore phase and a \textit{microporosity} network derived from precipitate regions with intrinsic porosity. Accordingly, throats are classified into three types: (1) macropore-macropore, (2) microporosity-microporosity, and (3) macropore-microporosity connections.
+
+The geometric representation of these connections follows a simplified one-dimensional pore-throat unit model (Figure~\ref{fig:pore_unit}). Pore bodies (macropores and microporosity clusters) are approximated as spheres of radius $R$, and the connections between nodes are represented as cylindrical segments. A connection between adjacent nodes $i$ and $j$ is referred to as a ``pseudo-throat''~\cite{zhaoModelingPermeabilityFormation2025}. To represent hydraulic resistance, each unit is partitioned into four geometric segments in series: two pore-body segments (equivalent radii $R_i$ and $R_j$) and two throat segments (effective lengths $l_i - R_i$ and $l_j - R_j$, and a uniform throat radius $R_{ij}$)~\cite{zhaoModelingPermeabilityFormation2025}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Pore_throat.png}
+    \caption{Schematic diagram of the generalized one-dimensional pore-throat unit model. The unit is divided into four geometric sections acting in series. Within the dual pore network framework, nodes $i$ and $j$ can independently represent either a macropore or a microporous precipitate cluster, accommodating the different types of connections.}
+    \label{fig:pore_unit}
+\end{figure}
+
+Network-scale transport properties are determined by the conductance of these pore-throat units. Assuming incompressible and steady flow, the total conductance between two connected pores is calculated as the harmonic mean of the four segment conductances. Hydraulic conductance ($T_{ij}$), which enters the pressure solution through mass conservation ($\sum T_{ij}(P_i - P_j)=0$), is derived from Poiseuille flow in macropores and Darcy flow in microporosity regions. Diffusive conductance ($\Gamma_{ij}$), which governs species transport, is derived from Fick's law.
+
+The effective hydraulic conductance $T_{ij}$ and diffusive conductance $\Gamma_{ij}$ are calculated as follows:
+
+\begin{equation}
+    T_{ij} = \left( \frac{1}{a_i} + \frac{1}{a_{ij}^L} + \frac{1}{a_{ij}^R} + \frac{1}{a_j} \right)^{-1}
+    \label{eq:hyd_cond}
+\end{equation}
+
+\begin{equation}
+    \Gamma_{ij} = \left( \frac{1}{b_i} + \frac{1}{b_{ij}^L} + \frac{1}{b_{ij}^R} + \frac{1}{b_j} \right)^{-1}
+    \label{eq:diff_cond}
+\end{equation}
+
+where terms $a$ and $b$ represent the individual conductance contributions of the pore and throat segments. The specific geometric expressions for these contributions vary depending on whether the segment belongs to a macropore or a microporosity region, as detailed in Table~\ref{tab:conductance}. For hybrid connections (i.e., between a macropore and a microporosity cluster), the respective terms from each column are applied to the corresponding geometric segments.
+
+\begin{table}[H]
+    \centering
+    \caption{Geometric expressions for hydraulic and diffusive conductance in macropores and microporosity regions.}
+    \label{tab:conductance}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{lcc}
+    \toprule
+    \textbf{Conductance Term} & \textbf{Macropores} & \textbf{Microporosity} \\
+    \midrule
+    \multicolumn{3}{l}{\textbf{Hydraulic Conductance ($T_{ij}$)}} \\
+    Pore $i$ ($a_i$) & $\pi R_i^4 / (8\mu R_i)$ & $k_i \pi R_i^2 / (8\mu R_i)$ \\
+    Pore $j$ ($a_j$) & $\pi R_j^4 / (8\mu R_j)$ & $k_j \pi R_j^2 / (8\mu R_j)$ \\
+    Throat Left ($a_{ij}^L$) & $\pi R_i^4 / [8\mu (l_i - R_i)]$ & $k_i \pi R_i^2 / [8\mu (l_i - R_i)]$ \\
+    Throat Right ($a_{ij}^R$) & $\pi R_j^4 / [8\mu (l_j - R_j)]$ & $k_j \pi R_j^2 / [8\mu (l_j - R_j)]$ \\
+    \midrule
+    \multicolumn{3}{l}{\textbf{Diffusive Conductance ($\Gamma_{ij}$)}} \\
+    Pore $i$ ($b_i$) & $D_i \pi R_i^2 / R_i$ & $D_i \pi R_i^2 / R_i$ \\
+    Pore $j$ ($b_j$) & $D_j \pi R_j^2 / R_j$ & $D_j \pi R_j^2 / R_j$ \\
+    Throat Left ($b_{ij}^L$) & $D_i \pi R_i^2 / (l_i - R_i)$ & $D_i \pi R_i^2 / (l_i - R_i)$ \\
+    Throat Right ($b_{ij}^R$) & $D_j \pi R_j^2 / (l_j - R_j)$ & $D_j \pi R_j^2 / (l_j - R_j)$ \\
+    \bottomrule
+    \end{tabular}
+    \vspace{1ex}
+    \raggedright
+    \footnotesize{Note: $\mu$ is the dynamic viscosity, $k$ is the intrinsic permeability of the microporous region, and $D$ is the effective molecular diffusivity.}
+\end{table}
+
+
+\subsubsection{Network Optimization and Validation}
+A sensitivity analysis was performed to optimize the ``search radius,'' a key parameter in the maximal-ball extraction algorithm. The search radius was varied from 5 to 10 voxels. Increasing the search radius to 10 voxels reduced the number of pore bodies by approximately a factor of three, substantially lowering the computational cost.
+
+As shown in Figure~\ref{fig:pnm_validation}, the distributions of macropore radius, coordination number, and intrinsic permeability remain largely consistent across the tested search radii. Therefore, a search radius of 10 voxels was selected for subsequent simulations.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\textwidth]{PNM validation.png} 
+    \caption{Sensitivity analysis of the search radius parameter in the maximal ball algorithm for pore network extraction. (a) Coordination number distribution and (b) macropore radius distribution for search radii ranging from 5 to 10 voxels. (c) The effect of search radius on the calculated intrinsic permeability and the total number of extracted pores. A search radius of 10 voxels significantly reduces the total pore number while maintaining reasonable consistency in network topology and macroscopic transport properties.}
+    \label{fig:pnm_validation}
+\end{figure}
+
+In addition to network optimization, spatial homogeneity of the sandstone sample was evaluated to ensure that the selected simulation domain is representative. Six sub-volumes of different sizes were extracted and analyzed. As summarized in Table~\ref{tab:subsamples}, intrinsic permeability and porosity remain relatively stable across sample sizes. Porosity fluctuates within a narrow range of $17.4\%$ to $21.2\%$, while permeability reflects local heterogeneity typical of sandstone but stabilizes at larger volumes. These results indicate that the sample is sufficiently homogeneous for representative simulations.
+
+\begin{table}[H]
+    \centering
+    \caption{Calculated intrinsic permeability and macroscopic properties for six sub-samples.}
+    \label{tab:subsamples}
+    \begin{tabular}{cccccc}
+    \toprule
+    \textbf{Sample} & \textbf{Size (voxel$^3$)} & \textbf{Resolution (\si{\micro\meter})} & \textbf{Permeability (mD)} & \textbf{Porosity (\%)} & \textbf{Pore Number} \\
+    \midrule
+    1 & $500^3$ & 2 & 212 & 19.95 & 4588 \\
+    2 & $500^3$ & 2 & 427 & 21.23 & 4647 \\
+    3 & $500^3$ & 2 & 251 & 20.88 & 4663 \\
+    4 & $500^3$ & 2 & 132 & 17.39 & 4662 \\
+    5 & $1000^2 \times 2000$ & 2 & 249 & 19.90 & 76106 \\
+    6 & $2300^2 \times 2000$ & 2 & 340 & 21.00 & 241510 \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsubsection{Governing Equations and Numerical Implementation for Reactive Transport}
+We consider an incompressible fluid under steady-state flow conditions. The pressure field is determined by enforcing mass conservation at each pore body $i$:
+\begin{equation}
+\sum_{j=1}^{N_i} g_{ij} (P_i - P_j) = 0,
+\end{equation}
+where $N_i$ denotes the coordination number of pore $i$, and $g_{ij}$ is the hydraulic conductance between pores $i$ and $j$.
+
+Species transport is governed by the advection-diffusion-reaction equation. For a species $\alpha$ in pore $i$, the mass balance is given by:
+\begin{equation}
+V_i \frac{\partial C_{i,\alpha}}{\partial t} + \sum_{j=1}^{N_i} J_{ij,\alpha} = V_i R_{i,\alpha},
+\end{equation}
+where $V_i$ is the volume of pore $i$, $C_{i,\alpha}$ is the concentration of species $\alpha$, $R_{i,\alpha}$ represents the reaction rate (source/sink term) per unit volume, and $J_{ij,\alpha}$ is the total flux between pore $i$ and $j$. The flux $J_{ij,\alpha}$ comprises both advection and diffusion:
+\begin{equation}
+J_{ij,\alpha} = Q_{ij} C_{ij,\alpha}^{up} + D_{ij}^{eff} (C_{i,\alpha} - C_{j,\alpha}),
+\end{equation}
+where $Q_{ij}$ is the volumetric flow rate from pore $i$ to $j$, $C_{ij,\alpha}^{up}$ is the upstream concentration, and $D_{ij}^{eff}$ is the effective diffusive conductance.
+
+
+To handle the reaction term, an operator-splitting technique is employed. The transport step is solved first using a fully implicit scheme to obtain an intermediate concentration $C^{*}_{i,\alpha}$:
+\begin{equation}
+\frac{V_i}{\Delta t} \left(C^{*}_{i,\alpha} - C^{t}_{i,\alpha}\right) + \sum_{j=1}^{N_i} \left[ Q_{ij} C^{up,*}_{ij,\alpha} + D_{ij}^{eff} (C^{*}_{i,\alpha} - C^{*}_{j,\alpha}) \right] = 0.
+\end{equation}
+
+In the implicit formulation, the flux terms depend on the intermediate concentration $C^{*}$. The upstream concentration $C^{up,*}_{ij,\alpha}$ is determined by the flow direction:
+\begin{equation}
+C^{up,*}_{ij,\alpha} =
+\begin{cases}
+C^{*}_{i,\alpha}, & \text{if } \quad Q_{ij} \ge 0, \\
+C^{*}_{j,\alpha}, & \text{if } \quad Q_{ij} < 0.
+\end{cases}
+\end{equation}
+
+Subsequently, the reaction step updates the concentration from $C^{*}$ to $C^{t+\Delta t}$ to account for the consumption or production of species:
+\begin{equation}
+C^{t+\Delta t}_{i,\alpha} = C^{*}_{i,\alpha} + \Delta C^{rxn}_{i,\alpha},
+\end{equation}
+where the reaction term assumes instantaneous precipitation:
+\begin{equation}
+\Delta C^{\mathrm{rxn}}_{i,A} = \Delta C^{\mathrm{rxn}}_{i,B} = -\min\left(C^{*}_{i,A}, C^{*}_{i,B}\right),
+\end{equation}
+and $\Delta C^{\mathrm{rxn}}_{i,C} = +\min\left(C^{*}_{i,A}, C^{*}_{i,B}\right)$ for the immobile product.
+
+A Neumann boundary condition is prescribed at the inlet, while a Dirichlet boundary condition is applied at the outlet. All remaining boundaries are treated as impermeable. The inlet fluxes of the two injected species are varied to obtain different P\'eclet-number scenarios.
+
+
+\subsection{Reactive Transport Formulation}
+The model represents mixing of two reactive species, Ba$^{2+}$ (Species~A) and SO$_4^{2-}$ (Species~B), which form a solid product C (barite) upon reaction. Input parameters (concentrations, flow rates, and P\'eclet numbers) were selected to match the experimental setup.
+
+The pore network was initialized with Species~B at a normalized concentration of 0.01 throughout the domain. Species~A and Species~B were injected at the inlet through two regions representing the main and side inflow channels, with flow rates of 1.02 and 0.18~mL~min$^{-1}$, respectively. Both species entered with a normalized concentration of 0.01. Simulations were continued until the mean outlet concentration of Species~A reached a steady value.
+
+Mineral precipitation was represented using the reaction:
+\begin{equation}
+\mathrm{A} + \mathrm{B} \rightarrow \mathrm{C},
+\end{equation}
+where C denotes immobile precipitated barite. Species~A and B are transported by the pore-network flow field, while Species~C remains fixed in the pore where it forms. Corresponding source and sink terms are included in the transport equations to update concentrations after reaction. Because product C is immobile, it accumulates over time and does not participate in further transport.
+
+
+\subsubsection{Subvolume Analysis}
+
+To quantitatively assess mixing and reaction, we employ a suite of statistical metrics that capture both the spatial distribution and temporal evolution of reactants and products. These metrics—mass, mean concentration, variance, and entropy—provide complementary perspectives on the degree of mixing, the sharpness of concentration gradients, and the extent of reaction progress within the network. Together, they enable a mechanistic interpretation of mixing efficiency and precipitation dynamics under different flow and structural scenarios.
+
+To quantify spatial mixing and reaction, the domain was divided along the main flow axis (x-direction) into 20 subvolumes of equal total pore volume.
+
+Assuming that subvolume $i$ contains $N_i$ pores, each with pore volume $v_{p,j}$, the total volume of subvolume~$i$ is:
+\begin{equation}
+V_i = \sum_{j=1}^{N_i} v_{p,j}.
+\end{equation}
+
+For each species $k \in \{A, B, C\}$, the following metrics were computed.
+\begin{itemize}
+    \item mass of Species~A, B, and C,
+    \item mean concentration of Species~A, B, and C,
+    \item concentration variance at the pore scale,
+    \item concentration variance at the subvolume scale,
+    \item concentration entropy of Species~A, B, and C.
+\end{itemize}
+
+\begin{equation}
+M_{k,i} = \sum_{j=1}^{N_i} C_{k,j} \, v_{p,j},
+\end{equation}
+where $C_{k,j}$ is the concentration in pore $j$.
+
+\begin{equation}
+\bar{C}_{k,i} = \frac{M_{k,i}(t)}{V_i}.
+\end{equation}
+
+\begin{equation}
+\sigma^{2}_{k,i,\mathrm{pore}}(t) = \frac{1}{V_i} \sum_{j=1}^{N_i} v_{p,j}\left(C_{k,j}(t)-\bar{C}_{k,i}(t)\right)^2.
+\end{equation}
+
+To quantify mixing, concentration entropy was computed as
+\begin{equation}
+H_{k,i}(t) = - \sum_{j=1}^{N_i} 
+p_{k,j} \, \ln p_{k,j},
+\end{equation}
+with 
+\begin{equation}
+p_{k,j}(t) = \frac{C_{k,j}(t)\,v_{p,j}}{\sum_{m=1}^{N_i} C_{k,m}(t)\,v_{p,m}},
+\end{equation}
+where $p_{k,j}$ represents the normalized concentration contribution of pore $j$.
+
+These metrics quantify the development of mixing, reaction progress, and barite accumulation throughout the domain, enabling direct comparison between scenarios with and without an established precipitation boundary.
+
+\subsubsection{Simulation Scenarios}
+
+Simulations were conducted for three P\'eclet numbers (0.1, 1, and 10) and two structural configurations:
+\begin{enumerate}
+    \item no pre-existing precipitation structure, and
+    \item a pre-established precipitation boundary.
+\end{enumerate}
+This resulted in six scenarios used to assess the effect of flow regime and initial structure on mixing and reaction.
+
+
+

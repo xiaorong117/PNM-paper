@@ -1,0 +1,94 @@
+\documentclass[review]{elsarticle}
+
+\usepackage{lineno,hyperref}
+\usepackage[version=4]{mhchem} % chemical equations
+\usepackage[a4paper, margin=1in]{geometry} % for setting the margins
+\usepackage{nicefrac} % for in-text fractions like 1/4
+\usepackage{tabularx} 
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[title]{appendix}
+\modulolinenumbers[5]
+\usepackage{siunitx}
+\usepackage[colorinlistoftodos,prependcaption,textsize=tiny]{todonotes}  %import todo notes
+
+\journal{X}
+
+%%%%%%%%%%%%%%%%%%%%%%%
+%% Elsevier bibliography styles
+%%%%%%%%%%%%%%%%%%%%%%%
+
+%% Numbered
+% \bibliographystyle{model1-num-names}
+
+%% Numbered without titles
+% \bibliographystyle{model1a-num-names}
+
+%% Harvard
+%\bibliographystyle{model2-names.bst}\biboptions{authoryear}
+
+%% Vancouver numbered
+% \usepackage{numcompress}\bibliographystyle{model3-num-names}
+
+%% Vancouver name/year
+%\usepackage{numcompress}\bibliographystyle{model4-names}\biboptions{authoryear}
+
+%% APA style
+% \bibliographystyle{model5-names}\biboptions{authoryear}
+
+%% AMA style
+%\usepackage{numcompress}\bibliographystyle{model6-num-names}
+
+%% `Elsevier LaTeX' style
+\bibliographystyle{elsarticle-num}
+%%%%%%%%%%%%%%%%%%%%%%%
+\graphicspath{{Figures/}}
+\begin{document}
+
+\begin{frontmatter}
+
+\title{(Preliminary) Impact of an Mineral Precipitation Boundary on Mixing and Flow in Porous Media}
+
+% \author[ETH,TUD]{Anna Kottsova}
+% \author[ETH]{Xiang-Zhao Kong}
+
+
+% \address[ETH]{Geothermal Energy and Geofluids (GEG) Group, Department of Earth and Planetary Sciences, ETH Zurich, Zurich, Switzerland}
+% \address[TUD]{Department of Geosciences and Engineering, Delft University of Technology, Delft, the Netherlands}
+
+\begin{abstract}
+This is a draft of the future paper/thesis chapter.
+
+\end{abstract}
+
+\begin{keyword}
+% \texttt{elsarticle.cls}\sep \LaTeX\sep Elsevier \sep template\textbf
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+% \section{The Elsevier article class}
+
+\include{Introduction}
+
+\include{Methodology}
+
+\include{Results}
+
+\include{Discussion}
+
+\include{Conclusions}
+
+\include{Supplementary}
+
+\section{Acknowledgments}
+
+% This project has received funding from the European Union’s Horizon 2020 research and innovation program under the Marie Sklodowska-Curie grant agreement No 956965. The authors also highly appreciate the support by Energi Simulation. The Werner Siemens Foundation
+% (Werner Siemens-Stiftung–WSS) is further thanked for its support of the Geothermal Energy and Geofluids (GEG) group (https://geg.ethz.ch) at ETH Zurich (ETHZ), Switzerland.
+
+\bibliography{bibliography}
+
+\end{document}
