@@ -6,3 +6,16 @@
 *.toc
 *.blg
 *.bbl
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+*.lof
+*.lot
+*.dvi
+*.ps
+*.brf
+*.spl
+*.xdv
